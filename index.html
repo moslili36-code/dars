@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Elyah Business Suite - BI Oficial</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1e293b">
+    <link rel="apple-touch-icon" href="https://via.placeholder.com/192/e91e63/ffffff?text=Elyah">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --sidebar-width: 250px;
+            --primary: #1e293b;
+            --accent: #e91e63;
+            --bg: #f1f5f9;
+            --success: #10b981;
+            --white: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); display: flex; height: 100vh; overflow: hidden; }
+
+        /* SIDEBAR */
+        .sidebar { width: var(--sidebar-width); background: var(--primary); color: white; display: flex; flex-direction: column; padding: 20px 0; }
+        .logo { padding: 0 25px 30px; font-size: 20px; font-weight: 800; color: var(--accent); border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .nav-item { display: flex; align-items: center; padding: 12px 25px; color: #94a3b8; cursor: pointer; transition: 0.3s; }
+        .nav-item.active { background: var(--accent); color: white; }
+        .nav-item i { margin-right: 12px; width: 20px; }
+
+        /* MAIN CONTENT */
+        .main-content { flex: 1; overflow-y: auto; padding: 30px; }
+        .header-main { margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }
+
+        /* GRID DE FATURAMENTO */
+        .finance-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; margin-bottom: 25px; }
+        .fin-card { background: var(--white); padding: 20px; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-top: 4px solid var(--accent); }
+        .fin-card h3 { font-size: 11px; text-transform: uppercase; color: #64748b; margin-bottom: 8px; }
+        .fin-card .value { font-size: 18px; font-weight: 700; color: var(--primary); }
+
+        .dashboard-row { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
+        .card { background: var(--white); padding: 20px; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
+        th { text-align: left; padding: 10px; border-bottom: 2px solid #f1f5f9; color: #64748b; }
+        td { padding: 10px; border-bottom: 1px solid #f1f5f9; }
+
+        .page { display: none; }
+        .page.active { display: block; }
+        .badge { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 4px; font-weight: bold; }
+
+        /* ADIÇÃO PARA CELULAR: Ajusta o layout para telas pequenas */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; flex-direction: row; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+            .logo { display: none; }
+            .nav-item { padding: 10px; font-size: 12px; flex-direction: column; flex: 1; text-align: center; }
+            .nav-item i { margin-right: 0; margin-bottom: 4px; }
+            .finance-grid { grid-template-columns: repeat(2, 1fr); }
+            .dashboard-row { grid-template-columns: 1fr; }
+            .main-content { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="logo">JAO EXPRESSO</div>
+        <div class="nav-item active" onclick="showPage('dashboard', this)"><i class="fa-solid fa-gauge"></i> Dashboard</div>
+        <div class="nav-item" onclick="showPage('estoque', this)"><i class="fa-solid fa-box"></i> Estoque</div>
+        <div class="nav-item" onclick="showPage('vendas', this)"><i class="fa-solid fa-cart-shopping"></i> Vendas</div>
+    </nav>
+
+    <main class="main-content">
+        <section id="dashboard" class="page active">
+            <div class="header-main">
+                <h2>Resumo de Faturamento (2026)</h2>
+                <span id="update-time" style="font-size: 12px; color: #64748b;"></span>
+            </div>
+
+            <div class="finance-grid">
+                <div class="fin-card"><h3>Hoje</h3><div id="v-hoje" class="value">R$ 0,00</div></div>
+                <div class="fin-card"><h3>Ontem</h3><div id="v-ontem" class="value">R$ 0,00</div></div>
+                <div class="fin-card"><h3>Últimos 7 Dias</h3><div id="v-semana" class="value">R$ 0,00</div></div>
+                <div class="fin-card"><h3>Mês Atual</h3><div id="v-mes" class="value">R$ 0,00</div></div>
+                <div class="fin-card" style="border-top-color: var(--success);"><h3>Total Ano</h3><div id="v-ano" class="value">R$ 0,00</div></div>
+            </div>
+
+            <div class="dashboard-row">
+                <div class="card">
+                    <h3><i class="fa-solid fa-chart-pie"></i> Meios de Pagamento</h3>
+                    <div style="height: 300px;"><canvas id="chartPagamentos"></canvas></div>
+                </div>
+                <div class="card">
+                    <h3>Vendas Recentes</h3>
+                    <table id="tab-recentes">
+                        <thead><tr><th>Data</th><th>Valor</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="estoque" class="page">
+            <div class="card"><h2>📦 Estoque na Nuvem</h2><table id="tab-estoque"><thead><tr><th>Cód</th><th>Produto</th><th>Qtd</th></tr></thead><tbody></tbody></table></div>
+        </section>
+
+        <section id="vendas" class="page">
+            <div class="card"><h2>💰 Histórico Geral</h2><table id="tab-vendas-full"><thead><tr><th>ID</th><th>Data</th><th>Valor</th><th>Pagamento</th></tr></thead><tbody></tbody></table></div>
+        </section>
+    </main>
+
+<script>
+    const CONFIG = { 
+        URL: "https://koqrjjpegbfqydupwnqb.supabase.co/rest/v1", 
+        KEY: "sb_publishable_oBCz2jw1j4kziZqfC4TPew_LEeCkQtC" 
+    };
+    let myChart = null;
+
+    function parseData(dataStr) {
+        if (!dataStr) return new Date(0);
+        if (dataStr.includes('/')) {
+            const [d, m, y] = dataStr.split('/');
+            return new Date(`${y}-${m}-${d}T12:00:00`);
+        }
+        return new Date(dataStr + "T12:00:00");
+    }
+
+    async function updateData() {
+        const headers = { "apikey": CONFIG.KEY, "Authorization": `Bearer ${CONFIG.KEY}` };
+        try {
+            const [resP, resV] = await Promise.all([
+                fetch(`${CONFIG.URL}/produtos?select=*`, { headers }),
+                fetch(`${CONFIG.URL}/vendas?select=*`, { headers })
+            ]);
+            const produtos = await resP.json();
+            const vendas = await resV.json();
+            
+            processBI(vendas);
+            renderTables(produtos, vendas);
+            document.getElementById('update-time').innerText = "Sincronizado: " + new Date().toLocaleTimeString();
+        } catch (e) { console.error("Erro na sincronização:", e); }
+    }
+
+    function processBI(vendas) {
+        const agora = new Date();
+        const hojeStr = agora.toLocaleDateString('pt-BR');
+        
+        const ontem = new Date(); ontem.setDate(agora.getDate() - 1);
+        const ontemStr = ontem.toLocaleDateString('pt-BR');
+        
+        const seteDiasAtras = new Date(); seteDiasAtras.setDate(agora.getDate() - 7);
+        const mesAtual = agora.getMonth();
+        const anoAtual = agora.getFullYear();
+
+        let tHoje = 0, tOntem = 0, tSemana = 0, tMes = 0, tAno = 0;
+        const meiosPgto = {};
+
+        vendas.forEach(v => {
+            const valor = parseFloat(v.total_liquido || 0);
+            const dataObj = parseData(v.data_venda);
+            const dataBR = dataObj.toLocaleDateString('pt-BR');
+
+            if (dataBR === hojeStr) tHoje += valor;
+            if (dataBR === ontemStr) tOntem += valor;
+            if (dataObj >= seteDiasAtras) tSemana += valor;
+            if (dataObj.getMonth() === mesAtual && dataObj.getFullYear() === anoAtual) tMes += valor;
+            if (dataObj.getFullYear() === anoAtual) tAno += valor;
+
+            const forma = v.forma_pagamento1 || 'Outros';
+            meiosPgto[forma] = (meiosPgto[forma] || 0) + 1;
+        });
+
+        const f = (v) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+        document.getElementById('v-hoje').innerText = f(tHoje);
+        document.getElementById('v-ontem').innerText = f(tOntem);
+        document.getElementById('v-semana').innerText = f(tSemana);
+        document.getElementById('v-mes').innerText = f(tMes);
+        document.getElementById('v-ano').innerText = f(tAno);
+
+        renderChart(meiosPgto);
+    }
+
+    function renderChart(data) {
+        const ctx = document.getElementById('chartPagamentos').getContext('2d');
+        if (myChart) myChart.destroy();
+        myChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(data),
+                datasets: [{ data: Object.values(data), backgroundColor: ['#e91e63', '#3498db', '#10b981', '#f1c40f', '#9b59b6'], borderWidth: 0 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+
+    function renderTables(produtos, vendas) {
+        const f = (v) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+
+        document.querySelector("#tab-recentes tbody").innerHTML = vendas.slice(-5).reverse().map(v => `
+            <tr><td>${v.data_venda}</td><td><b>${f(v.total_liquido)}</b></td></tr>
+        `).join('');
+
+        document.querySelector("#tab-estoque tbody").innerHTML = produtos.map(p => `
+            <tr><td>#${p.codigo}</td><td>${p.nome}</td><td><span class="badge">${p.quantidade} un</span></td></tr>
+        `).join('');
+
+        document.querySelector("#tab-vendas-full tbody").innerHTML = vendas.slice().reverse().map(v => `
+            <tr><td>#${v.id_venda}</td><td>${v.data_venda}</td><td>${f(v.total_liquido)}</td><td>${v.forma_pagamento1}</td></tr>
+        `).join('');
+    }
+
+    function showPage(id, el) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        el.classList.add('active');
+    }
+
+    updateData();
+    setInterval(updateData, 20000);
+</script>
+</body>
+</html>
